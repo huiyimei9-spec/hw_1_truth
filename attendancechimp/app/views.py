@@ -19,7 +19,7 @@ import random
 import string
 from django.db.models import Max
 from django.contrib.auth.decorators import login_required
-from .models import InstructorProfile, StudentProfile, Course, Lecture, QRCodeUpload, getUploadsForCourse
+from .models import InstructorProfile, StudentProfile, Course, Lecture, QRCodeUpload, getUploadsForCourse, decodeQR
 
 import zoneinfo
 import json
