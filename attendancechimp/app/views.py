@@ -16,6 +16,7 @@ from datetime import datetime
 from django.views.decorators.http import require_GET, require_POST
 from .models import InstructorProfile, StudentProfile
 import random
+import string
 from django.db.models import Max
 from django.contrib.auth.decorators import login_required
 from .models import InstructorProfile, StudentProfile, Course, Lecture, QRCodeUpload, getUploadsForCourse
@@ -160,12 +161,14 @@ def createLecture(request):
     course = Course.objects.filter(coursename=request.POST.get("choice")).first()
     if course is None:
         return HttpResponseBadRequest("Unknown course")
-
+    qr = request.POST.get("qrdata")
+    if not qr:
+        qr = "".join(random.choices(string.ascii_letters + string.digits, k = 16))
     Lecture.objects.create(
         lectureID=_next_id(Lecture, "lectureID"),
         course=course,
         date=datetime.now(CDT).date(),
-        QRID=random.randint(100000, 999999),
+        QRID=qr,
     )
     return HttpResponse("Lecture created")
 
@@ -179,13 +182,17 @@ def createQRCodeUpload(request):
     image = request.FILES.get("imageUpload")
     if image is None:
         return HttpResponseBadRequest("Missing file")
-
+    text = decodeQR(image)
+    lecture = Lecture.objects.filter(QRID=text).first() if text else None
     QRCodeUpload.objects.create(
         UploadID=_next_id(QRCodeUpload, "UploadID"),
         student=StudentProfile.objects.get(user=request.user),
+        lecture=lecture,
         image=image,
     )
-    return HttpResponse("Upload created")
+    if lecture is None:
+        return JsonResponse({"error": "Invalid QR code"}, status=400)
+    return JsonResponse({"status": "ok"}, status=200)
 
 
 @require_GET

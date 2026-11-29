@@ -92,7 +92,7 @@ class Lecture(models.Model):
     lectureID = models.IntegerField(primary_key = True)
     course = models.ForeignKey(Course, on_delete = models.CASCADE)
     date = models.DateField()
-    QRID = models.IntegerField()
+    QRID = models.CharField(max_length = 255)
 
 
 
@@ -127,7 +127,23 @@ def getUploadsForCourse(course):
             continue
         valid.append(u)
     return valid
-
+def decodeQR(image):
+    """Return the text in the image's QR code, or None."""
+    from PIL import Image
+    from pyzbar import pyzbar
+    try:
+        img = Image.open(image)
+        codes = pyzbar.decode(img)
+        if not codes:
+            return None
+        return codes[0].data.decode("utf-8")
+    except Exception:
+        return None
+    finally:
+        try:
+            image.seek(0)
+        except Exception:
+            pass
 # ---------------------------------------------------------------------------
 # Helper / API functions
 # ---------------------------------------------------------------------------
